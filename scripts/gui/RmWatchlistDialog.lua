@@ -3,8 +3,9 @@
 --
 -- MessageDialog subclass with a SmoothList of the farmlands the local farm
 -- is watching (watched AND still eligible for availability). Each row shows
--- the farmland's display name and area in hectares (plus an expiry-day suffix
--- when listed, unless the farmer will not sell to this farm);
+-- the farmland's display name and area in hectares (plus a time-left suffix
+-- from formatExpiryRemaining when listed, unless the farmer will not sell to
+-- this farm);
 -- populateCellForItemInSection owns the right column's text and color.
 -- Entries are curated from the map's action menu (RmWatchlistUI) and
 -- persisted by RmWatchlistStore.
@@ -50,6 +51,28 @@ end
 -- ============================================================================
 -- STATIC METHODS
 -- ============================================================================
+
+--- Localized time left: whole months from one period left, else whole days floored at 1; never nil.
+---@param expiryDay number the listing's expiry day
+---@param currentDay number the environment's current day
+---@param daysPerPeriod number|nil injected for test determinism; falls back to the game environment
+---@return string text localized "expires in N month(s)" or "expires in N day(s)"
+function RmWatchlistDialog.formatExpiryRemaining(expiryDay, currentDay, daysPerPeriod)
+    local env = g_currentMission and g_currentMission.environment
+    local dpp = daysPerPeriod or (env and env.daysPerPeriod) or 1
+    if type(dpp) ~= "number" or dpp <= 0 then dpp = 1 end
+    local daysLeft = expiryDay - currentDay
+    if daysLeft / dpp >= 1 then
+        local months = math.ceil(daysLeft / dpp)
+        Log:trace("RmWatchlistDialog.formatExpiryRemaining: daysLeft=%d dpp=%d -> %d month(s)",
+            daysLeft, dpp, months)
+        return string.format(g_i18n:getText("rm_fm_watchlist_expiresMonths"), months)
+    end
+    local days = math.max(1, daysLeft)
+    Log:trace("RmWatchlistDialog.formatExpiryRemaining: daysLeft=%d dpp=%d -> %d day(s)",
+        daysLeft, dpp, days)
+    return string.format(g_i18n:getText("rm_fm_watchlist_expiresDays"), days)
+end
 
 --- Registers the dialog with the GUI system.
 function RmWatchlistDialog.register()
@@ -359,10 +382,11 @@ function RmWatchlistDialog:populateCellForItemInSection(list, section, index, ce
     -- same farmland.
     nameElement:setText(RmWatchlistUI._formatFarmlandName(entry.name, entry.farmlandId))
 
-    -- Secondary text: area, plus expiry suffix when listed and the farmer will sell to this farm.
+    -- Secondary text: area, plus time left when listed and the farmer will sell to this farm.
     if entry.isForSale and entry.expiryDay ~= nil and not entry.willNotSell then
-        subtextElement:setText(string.format("%.1f ha . expires day %d",
-            entry.areaInHa, entry.expiryDay))
+        local currentDay = g_currentMission.environment.currentDay
+        subtextElement:setText(string.format("%.1f ha . %s",
+            entry.areaInHa, RmWatchlistDialog.formatExpiryRemaining(entry.expiryDay, currentDay)))
     else
         subtextElement:setText(string.format("%.1f ha", entry.areaInHa))
     end

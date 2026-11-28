@@ -116,5 +116,7 @@
         <text name="rm_fm_watchlist_cooldown_ended_title" text="Оновлення списку спостереження"/>
         <text name="rm_fm_watchlist_cooldown_ended_single" text="Завершився час очікування для %s"/>
         <text name="rm_fm_watchlist_cooldown_ended_batched" text="Завершився час очікування для %d ділянок зі списку спостереження: %s"/>
+        <text name="rm_fm_watchlist_expiresMonths" text="expires in %d month(s)"/>
+        <text name="rm_fm_watchlist_expiresDays" text="expires in %d day(s)"/>
     </texts>
 </l10n>

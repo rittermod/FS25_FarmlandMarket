@@ -116,5 +116,7 @@
         <text name="rm_fm_watchlist_cooldown_ended_title" text="Farmland watchlist update"/>
         <text name="rm_fm_watchlist_cooldown_ended_single" text="Cooldown ended on %s"/>
         <text name="rm_fm_watchlist_cooldown_ended_batched" text="Cooldown ended on %d watched farmlands: %s"/>
+        <text name="rm_fm_watchlist_expiresMonths" text="expires in %d month(s)"/>
+        <text name="rm_fm_watchlist_expiresDays" text="expires in %d day(s)"/>
     </texts>
 </l10n>

@@ -116,5 +116,7 @@
         <text name="rm_fm_watchlist_cooldown_ended_title" text="Update der Ackerland-Beobachtungsliste"/>
         <text name="rm_fm_watchlist_cooldown_ended_single" text="Abklingzeit auf %s beendet"/>
         <text name="rm_fm_watchlist_cooldown_ended_batched" text="Abklingzeit bei %d beobachteten Ackerländern beendet: %s"/>
+        <text name="rm_fm_watchlist_expiresMonths" text="expires in %d month(s)"/>
+        <text name="rm_fm_watchlist_expiresDays" text="expires in %d day(s)"/>
     </texts>
 </l10n>
