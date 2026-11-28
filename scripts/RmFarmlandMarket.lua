@@ -1226,7 +1226,7 @@ function RmFarmlandMarket.registerXmlSchema()
     Log:debug("XML schema registered")
 end
 
---- Load mod data from savegame XML (server only)
+--- Load mod data from savegame XML (server only). Stores state only; prices are set at mission start.
 local function loadFromSavegame()
     Log:trace(">>> loadFromSavegame()")
 
@@ -1257,9 +1257,7 @@ local function loadFromSavegame()
     RmFmAvailability.loadFromXMLFile(xmlFile)
     RmNegotiationManager.loadFromXMLFile(xmlFile)
     RmWatchlistStore.loadFromXMLFile(xmlFile)
-
-    -- Write listing prices from restored profiles onto availability entries
-    RmNegotiationManager.ensureListedProfiles()
+    Log:trace("  Listing prices are written at mission start (onStartMission), not at load")
 
     xmlFile:delete()
     Log:debug("Savegame loaded from rm_FarmlandMarket.xml")

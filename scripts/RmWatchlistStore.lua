@@ -233,7 +233,8 @@ function RmWatchlistStore.loadFromXMLFile(xmlFile)
         i = i + 1
     end
 
-    -- Stale-prune at load: drop ids whose farmland is gone or owned by self.
+    -- Stale-prune at load: drop ids whose farmland is gone, owned by self or
+    -- not eligible (isEligibleForAvailability, on the price set before onStartMission).
     -- Iterate via pruneStaleSubset which already collapses empty sub-tables.
     local farmIds = {}
     for fid in pairs(RmWatchlistStore.byFarm) do

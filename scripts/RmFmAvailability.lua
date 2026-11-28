@@ -481,15 +481,11 @@ function RmFmAvailability.loadFromXMLFile(xmlFile)
             -- as-is - they may be synthetic test IDs or refer to a transient
             -- lookup miss.
             --
-            -- Timing: this scrub runs at Mission00.loadItemsFinished, before
-            -- our Farmland.updatePrice override adds crop value at
-            -- onStartMission. We compare BASE price only. For typical $0
-            -- plots (map borders / forest) crop value is also 0, so the
-            -- comparison matches the runtime semantic. Exotic edge case: an
-            -- unowned farmland with a planted field could have base=0 but
-            -- crop>0, in which case this scrub drops a row that
-            -- updateAllFarmlandPrices would have made eligible. Acceptable:
-            -- evaluateDaily can re-list the parcel on a future tick.
+            -- Timing: runs at Mission00.loadItemsFinished on the price set before
+            -- onStartMission - normally the map's price per hectare, with no custom
+            -- price and no crop value; onStartMission applies both. Keys on unowned
+            -- and price > 0, so a base-0 parcel with crop value is dropped here and,
+            -- with no entry, isForSale treats it as unrestricted.
             local farmland = g_farmlandManager:getFarmlandById(farmlandId)
             local isStale = farmland ~= nil
                 and not RmFmAvailability.isEligibleForAvailability(farmland)

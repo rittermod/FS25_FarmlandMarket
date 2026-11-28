@@ -41,6 +41,27 @@ RmFmSettings.MAX_PRICE_PER_HA = 9999999
 RmFmSettings.uiInitialized = false
 
 -- ============================================================================
+-- INTERNAL HELPERS
+-- ============================================================================
+
+--- Normalize a price per hectare: integer, 0 unless above 0, otherwise clamped to MIN..MAX.
+---@param price any Raw price (number, numeric string or nil)
+---@return number price Normalized price per hectare (0 = map default)
+local function normalizePricePerHa(price)
+    local raw = price
+    price = tonumber(price) or 0
+    price = math.floor(price)
+    if price > 0 then
+        price = math.max(RmFmSettings.MIN_PRICE_PER_HA,
+            math.min(RmFmSettings.MAX_PRICE_PER_HA, price))
+    else
+        price = 0  -- any non-positive value resets to map default
+    end
+    Log:trace("  normalizePricePerHa(%s) = %d", tostring(raw), price)
+    return price
+end
+
+-- ============================================================================
 -- PUBLIC GETTERS
 -- ============================================================================
 
@@ -89,7 +110,7 @@ function RmFmSettings.isAnyNegotiationEnabled()
 end
 
 -- ============================================================================
--- PUBLIC SETTERS (pure state apply - called from event run(), load, and tests)
+-- PUBLIC SETTERS (state apply - called from event run(), the settings UI, and tests)
 -- ============================================================================
 
 --- Set availability preset state (no network - use event for MP changes).
@@ -102,20 +123,12 @@ function RmFmSettings.setAvailabilityPreset(state)
     Log:trace("<<< setAvailabilityPreset()")
 end
 
---- Set custom price per hectare and recalculate all farmland prices.
---- Canonical normalization: all entry points (UI, load, network) go through here.
---- (no network - use event for MP changes)
+--- Store, reprice, regenerate seller profiles (no network: use event for MP).
+--- Savegame load uses the normalizer directly.
 ---@param price number Custom price per hectare (0 = map default, 1-9999999 = custom)
 function RmFmSettings.setCustomPricePerHa(price)
     Log:trace(">>> setCustomPricePerHa(price=%s)", tostring(price))
-    price = tonumber(price) or 0
-    price = math.floor(price)
-    if price > 0 then
-        price = math.max(RmFmSettings.MIN_PRICE_PER_HA,
-            math.min(RmFmSettings.MAX_PRICE_PER_HA, price))
-    else
-        price = 0  -- any non-positive value resets to map default
-    end
+    price = normalizePricePerHa(price)
     RmFmSettings.customPricePerHa = price
     RmFarmlandMarket.updateAllFarmlandPrices()
     RmNegotiationManager.invalidateSellerProfiles()
@@ -612,7 +625,10 @@ function RmFmSettings.loadFromXMLFile(xmlFile)
     local key = "rmFarmlandMarket.settings"
     RmFmSettings.availabilityPresetState = xmlFile:getValue(key .. "#availabilityPreset", 3)
     local rawPrice = xmlFile:getValue(key .. "#customPricePerHa", 0)
-    RmFmSettings.setCustomPricePerHa(rawPrice)
+    -- Store only: prices and listing prices are set at mission start, once every game system has loaded
+    RmFmSettings.customPricePerHa = normalizePricePerHa(rawPrice)
+    Log:debug("SETTINGS: Custom price/ha loaded: raw=%s stored=%d",
+        tostring(rawPrice), RmFmSettings.customPricePerHa)
     -- Migration: old single toggle -> three granular toggles
     local oldNeg = xmlFile:getValue(key .. "#negotiationEnabled")
     if oldNeg ~= nil then

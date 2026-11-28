@@ -1407,9 +1407,10 @@ function RmNegotiationManager.loadFromXMLFile(xmlFile)
             -- as-is - they may be synthetic test IDs or refer to a transient
             -- lookup miss.
             --
-            -- Timing: this scrub runs at Mission00.loadItemsFinished, before
-            -- crop value is added to farmland.price at onStartMission. See
-            -- the parallel comment in RmFmAvailability.loadFromXMLFile.
+            -- Timing: like the scrub in RmFmAvailability.loadFromXMLFile, runs at
+            -- Mission00.loadItemsFinished on the price set before onStartMission
+            -- (normally no custom price, no crop value) and keys on unowned and
+            -- price > 0.
             --
             -- Cooldowns are not scrubbed: an ownership change already clears them,
             -- they expire on day change, and sell cooldowns sit on owned land,
