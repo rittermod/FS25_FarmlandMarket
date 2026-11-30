@@ -13,7 +13,7 @@ RmFarmlandMarket.modName = g_currentModName
 RmFarmlandMarket.DEFAULT_PRICE_PER_HA = nil -- nil = use game default
 RmFarmlandMarket.isColorBlindMode = false -- updated in onLoadMapFinished
 
--- Hotspot colors: boolean-keyed [false]=normal, [true]=colorBlind (FS25 pattern)
+-- Hotspot colors: boolean-keyed [false]=normal, [true]=colorBlind
 RmFarmlandMarket.COLOR_FOR_SALE = {}
 RmFarmlandMarket.COLOR_FOR_SALE[false] = {0.10, 0.22, 0.01, 1}           -- green
 RmFarmlandMarket.COLOR_FOR_SALE[true]  = {0.0423, 0.2502, 0.8069, 1}     -- blue (CB)
@@ -569,8 +569,8 @@ InGameMenuMapUtil.showContextBox = Utils.appendedFunction(
 -- FARMLAND LEGEND
 -- ============================================================================
 
--- With availability on, two hooks own the Farmlands legend: the populate append below relabels the first
--- two base rows, and addWillNotSellLegendItem adds its own row when the selector rebuilds the list.
+-- Two hooks own the Farmlands legend: the populate append below relabels the first two base rows with
+-- availability on, and addWillNotSellLegendItem adds its own row in either setting when the list rebuilds.
 
 --- Relabel the first two base legend rows at cell render time.
 ---@param self table InGameMenuMapFrame instance
@@ -613,10 +613,6 @@ function RmFarmlandMarket.addWillNotSellLegendItem(frame, state)
         Log:trace("  legend: state %s is not the Farmlands view, no Will not sell row", tostring(state))
         return
     end
-    if not RmFmSettings.isAvailabilityEnabled() then
-        Log:trace("  legend: availability off, no Will not sell row")
-        return
-    end
     if not RmContractorBridge.isAvailable() then
         Log:trace("  legend: The Contractor not available, no Will not sell row")
         return
@@ -638,37 +634,39 @@ InGameMenuMapFrame.onClickMapOverviewSelector = Utils.appendedFunction(
 -- HOTSPOT COLOR MANAGEMENT
 -- ============================================================================
 
---- Tint an eligible farmland's hotspot: the Will not sell color first, else red when not for sale.
+--- Tint an eligible farmland's hotspot: Will not sell in either availability setting, else red when not for sale.
 ---@param self table the FarmlandHotspot
 FarmlandHotspot.updateColors = Utils.appendedFunction(FarmlandHotspot.updateColors, function(self)
     -- Guard: check log level before trace (performance optimization)
-    if Log.level <= RmLogging.LOG_LEVEL.TRACE then
+    local isTrace = Log.level <= RmLogging.LOG_LEVEL.TRACE
+    if isTrace then
         Log:trace(">>> FarmlandHotspot:updateColors()")
     end
 
     -- Guard: skip if no farmland
     local farmland = self:getFarmland()
     if farmland == nil then
+        if isTrace then
+            Log:trace("<<< FarmlandHotspot:updateColors() [no farmland]")
+        end
         return
     end
 
-    -- Guard: skip if availability disabled
-    if not RmFmSettings.isAvailabilityEnabled() then
-        return
-    end
-
-    -- Guard: skip if player-owned (not in availability pool)
+    -- Guard: skip owned and $0 farmland, which keep the game's colors
     if not RmFmAvailability.isEligibleForAvailability(farmland) then
+        if isTrace then
+            Log:trace("<<< FarmlandHotspot:updateColors() [farmland %d not tinted: owned or no price]", farmland.id)
+        end
         return
     end
 
     local color = nil
     if RmFarmlandMarket.isWillNotSell(farmland.id) then
         color = RmFarmlandMarket.COLOR_WILL_NOT_SELL[RmFarmlandMarket.isColorBlindMode]
-        if Log.level <= RmLogging.LOG_LEVEL.TRACE then
+        if isTrace then
             Log:trace("  hotspot: farmland %d painted Will not sell", farmland.id)
         end
-    elseif not RmFmAvailability.isForSale(farmland.id) then
+    elseif RmFmSettings.isAvailabilityEnabled() and not RmFmAvailability.isForSale(farmland.id) then
         color = RmFarmlandMarket.COLOR_NOT_FOR_SALE[RmFarmlandMarket.isColorBlindMode]
     end
     if color ~= nil then
@@ -679,7 +677,7 @@ FarmlandHotspot.updateColors = Utils.appendedFunction(FarmlandHotspot.updateColo
         self.colorDisabled[4] = color[4]
     end
 
-    if Log.level <= RmLogging.LOG_LEVEL.TRACE then
+    if isTrace then
         Log:trace("<<< FarmlandHotspot:updateColors()")
     end
 end)
@@ -688,39 +686,41 @@ end)
 -- MAP OVERLAY COLOR MANAGEMENT (menu map farmland area overlay)
 -- ============================================================================
 
---- Tint farmland area overlays: Will not sell color first, else red when not for sale, green when for sale.
---- Called as appendedFunction on both build methods.
---- NOTE: key param is the farmlands table key (from pairs()), not farmland.id
+--- Tint farmland area overlays: Will not sell always; red or green only with availability on.
 ---@param self table MapOverlayGenerator instance
 ---@param selectedFarmland table|nil Currently selected Farmland object
 local function applyAvailabilityOverlayColors(self, selectedFarmland)
-    if not RmFmSettings.isAvailabilityEnabled() then
-        return
-    end
-
     local overlay = self.farmlandStateOverlay
     if overlay == nil then
+        Log:trace("  overlay: no farmland state overlay, nothing tinted")
         return
     end
 
     local map = self.farmlandManager:getLocalMap()
     if map == nil then
+        Log:trace("  overlay: no farmland map, nothing tinted")
         return
     end
 
     local numChannels = getBitVectorMapNumChannels(map)
     local selectedId = selectedFarmland ~= nil and selectedFarmland.id or nil
+    local availabilityOn = RmFmSettings.isAvailabilityEnabled()
+    Log:trace("  overlay: tinting with availability %s", availabilityOn and "on" or "off (Will not sell only)")
 
     local isBlind = RmFarmlandMarket.isColorBlindMode
     for k, farmland in pairs(self.farmlandManager:getFarmlands()) do
         if RmFmAvailability.isEligibleForAvailability(farmland) then
             local isSelected = farmland.id == selectedId
-            local color
+            local color = nil
             if RmFarmlandMarket.isWillNotSell(farmland.id) then
                 color = isSelected
                     and RmFarmlandMarket.OVERLAY_COLOR_WILL_NOT_SELL_SELECTED[isBlind]
                     or RmFarmlandMarket.OVERLAY_COLOR_WILL_NOT_SELL[isBlind]
                 Log:trace("  overlay: farmland %d painted Will not sell", farmland.id)
+            elseif not availabilityOn then
+                -- No FM color besides Will not sell with availability off
+                color = nil
+                Log:trace("  overlay: farmland %d keeps the game's color (availability off)", farmland.id)
             elseif RmFmAvailability.isForSale(farmland.id) then
                 color = isSelected
                     and RmFarmlandMarket.OVERLAY_COLOR_AVAILABLE_SELECTED[isBlind]
@@ -730,9 +730,12 @@ local function applyAvailabilityOverlayColors(self, selectedFarmland)
                     and RmFarmlandMarket.OVERLAY_COLOR_UNAVAILABLE_SELECTED[isBlind]
                     or RmFarmlandMarket.OVERLAY_COLOR_UNAVAILABLE[isBlind]
             end
-            setDensityMapVisualizationOverlayStateColor(
-                overlay, map, 0, 0, 0, numChannels, k,
-                color[1], color[2], color[3])
+            if color ~= nil then
+                -- The overlay state is the farmlands table key k, not farmland.id
+                setDensityMapVisualizationOverlayStateColor(
+                    overlay, map, 0, 0, 0, numChannels, k,
+                    color[1], color[2], color[3])
+            end
         end
     end
 end
@@ -743,7 +746,7 @@ MapOverlayGenerator.buildFarmlandsMapOverlay = Utils.appendedFunction(
     applyAvailabilityOverlayColors
 )
 
---- Override MapOverlayGenerator:buildSingleFarmlandsMapOverlay() to tint selected farmland by availability
+--- Override MapOverlayGenerator:buildSingleFarmlandsMapOverlay() to tint farmlands the same way in other map views
 MapOverlayGenerator.buildSingleFarmlandsMapOverlay = Utils.appendedFunction(
     MapOverlayGenerator.buildSingleFarmlandsMapOverlay,
     applyAvailabilityOverlayColors
