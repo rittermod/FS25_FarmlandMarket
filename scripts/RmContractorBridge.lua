@@ -2,21 +2,23 @@
     RmContractorBridge.lua
     Read-only adapter for The Contractor (FS25_TheContractor).
 
-    Answers five questions for FarmlandMarket: which Contractor farmer holds a
-    farmland, how a farm stands with that farmer, how a farm stands with a given
-    farmer, whose farmyard a farmland is, and which farmer would take a farmland
-    that loses its owner. It reaches The Contractor through
-    g_currentMission.TheContractor and changes none of its state.
+    Answers four questions for FarmlandMarket: how a farm stands with the farmer
+    holding a farmland, how a farm stands with a given farmer, whose farmyard a
+    farmland is, and which farmer would take a farmland that loses its owner. It
+    reaches The Contractor through g_currentMission.TheContractor and changes
+    none of its state.
     Contractor public API (stable): Farmers:getHolder, Relationships:getScore (for
     the holder and for a given farmer).
     Contractor internal (may change): Farmers:getFarmers, a farmer's yardFarmlandId,
     Farmers:hasGenerated, Farmers.getLand, Farmers.getFreeYards, Farmers.chooseHolder,
-    Farmers.chooseYardHolder, Yards:getYards, Relationships.getBand,
-    Relationships:getChip, Relationships.REFUSES_BELOW, Relationships.MAX_SCORE.
+    Farmers.chooseYardHolder, Yards:getYards, Relationships:getChip,
+    Relationships.REFUSES_BELOW, Relationships.MAX_SCORE.
     Whenever it cannot answer (The Contractor absent, a function missing,
     farmers not made yet, or a call that raised earlier this session) it
     answers nil, and FarmlandMarket keeps its own behavior; a missing constant
-    falls back to The Contractor's 0.0.0.2 value.
+    falls back to The Contractor's 0.0.0.5 value. A missing function logs a
+    WARNING naming it or its group. Fields are not checked: a renamed
+    yardFarmlandId or yard entry field reads as "no yard", with no log.
 
     Never save the farmer ids it returns: resolve the farmer from the farmland
     id each time.
@@ -32,18 +34,17 @@ local Log = RmLogging.getLogger("FarmlandMarket")
 -- CONSTANTS
 -- ============================================================================
 
---- The Contractor functions this adapter reads; detection requires all of them.
+--- The Contractor functions the relationship queries need; detection requires all of them.
 RmContractorBridge.REQUIRED = {
     { owner = "Farmers", name = "hasGenerated" },
     { owner = "Farmers", name = "getHolder" },
     { owner = "Relationships", name = "getScore" },
-    { owner = "Relationships", name = "getBand" },
 }
 
 RmContractorBridge.REASON_NOT_DETECTED = "not detected"
 RmContractorBridge.REASON_NOT_INSTALLED = "not installed"
 
--- The Contractor's relationship constants as of 0.0.0.2, used when a read finds none
+-- The Contractor's relationship constants as of 0.0.0.5, used when a read finds none
 RmContractorBridge.FALLBACK_REFUSES_BELOW = -40
 RmContractorBridge.FALLBACK_MAX_SCORE = 100
 
@@ -219,7 +220,7 @@ function RmContractorBridge.detect()
 
     if #missing > 0 then
         RmContractorBridge.reason = "missing " .. table.concat(missing, ", ")
-        Log:info("Contractor adapter: The Contractor is present but %s - FarmlandMarket runs without it",
+        Log:warning("Contractor adapter: The Contractor is present but %s - FarmlandMarket runs without it",
             RmContractorBridge.reason)
         Log:trace("<<< RmContractorBridge.detect = false (%s)", RmContractorBridge.reason)
         return false
@@ -241,7 +242,8 @@ function RmContractorBridge.detect()
     if RmContractorBridge.yardReadsAvailable then
         Log:trace("  detect: Farmers.getFarmers present - farmyard reads on")
     else
-        Log:info("Contractor adapter: The Contractor has no Farmers.getFarmers - farmyards are treated as ordinary land")
+        Log:warning("Contractor adapter: The Contractor has no Farmers.getFarmers - "
+            .. "farmyards are treated as ordinary land")
     end
 
     -- Contractor internal (may change): getChip; if it disappears, FM shows no chip and keeps its other reads.
@@ -249,7 +251,7 @@ function RmContractorBridge.detect()
     if RmContractorBridge.chipReadsAvailable then
         Log:trace("  detect: Relationships.getChip present - relationship chip on")
     else
-        Log:info("Contractor adapter: The Contractor has no Relationships.getChip - no relationship chip is shown")
+        Log:warning("Contractor adapter: The Contractor has no Relationships.getChip - no relationship chip is shown")
     end
 
     -- Contractor internal (may change): the holder rules and Yards:getYards; if any disappears, FM names no
@@ -264,7 +266,7 @@ function RmContractorBridge.detect()
     if RmContractorBridge.buyerReadsAvailable then
         Log:trace("  detect: holder rules present - sell buyer reads on")
     else
-        Log:info("Contractor adapter: The Contractor has no holder rules - sell negotiations name no buyer")
+        Log:warning("Contractor adapter: The Contractor has no holder rules - sell negotiations name no buyer")
     end
 
     RmContractorBridge.available = true
@@ -310,28 +312,10 @@ function RmContractorBridge.getReason()
     return RmContractorBridge.reason
 end
 
---- The Contractor farmer holding a farmland.
----@param farmlandId number farmland id
----@return table|nil holder { id = number, name = string }, a copy; nil when none or unavailable
-function RmContractorBridge.getHolder(farmlandId)
-    Log:trace(">>> RmContractorBridge.getHolder(%s)", tostring(farmlandId))
-    local person = findHolder("getHolder", farmlandId, nil)
-    if person == nil then
-        Log:trace("<<< RmContractorBridge.getHolder = nil")
-        return nil
-    end
-
-    local holder = { id = person.id, name = person.name }
-    Log:debug("CONTRACTOR: farmland %s held by farmer #%s %s",
-        tostring(farmlandId), tostring(holder.id), tostring(holder.name))
-    Log:trace("<<< RmContractorBridge.getHolder = #%s", tostring(holder.id))
-    return holder
-end
-
 --- A farm's relationship with the farmer holding a farmland.
 ---@param farmId number the player's farm id
 ---@param farmlandId number farmland id
----@return table|nil relationship { score = number, band = string, farmerId = number }; nil when none or unavailable
+---@return table|nil relationship { score = number, farmerId = number }; nil when none or unavailable
 function RmContractorBridge.getRelationship(farmId, farmlandId)
     Log:trace(">>> RmContractorBridge.getRelationship(%s, %s)", tostring(farmId), tostring(farmlandId))
     local person, contractor = findHolder("getRelationship", farmlandId, farmId)
@@ -351,19 +335,10 @@ function RmContractorBridge.getRelationship(farmId, farmlandId)
         return nil
     end
 
-    -- Contractor internal (may change): getBand; if it disappears, detect turns the adapter off.
-    local okBand, band = callContractor("Relationships.getBand", context, function()
-        return contractor.Relationships.getBand(score).key
-    end)
-    if not okBand then
-        Log:trace("<<< RmContractorBridge.getRelationship = nil (Relationships.getBand raised)")
-        return nil
-    end
-
-    local relationship = { score = score, band = band, farmerId = person.id }
-    Log:trace("CONTRACTOR: farm %s and farmer #%s on farmland %s: score %s, band %s",
-        tostring(farmId), tostring(person.id), tostring(farmlandId), tostring(score), tostring(band))
-    Log:trace("<<< RmContractorBridge.getRelationship = %s / %s", tostring(score), tostring(band))
+    local relationship = { score = score, farmerId = person.id }
+    Log:trace("CONTRACTOR: farm %s and farmer #%s on farmland %s: score %s",
+        tostring(farmId), tostring(person.id), tostring(farmlandId), tostring(score))
+    Log:trace("<<< RmContractorBridge.getRelationship = %s", tostring(score))
     return relationship
 end
 
@@ -479,7 +454,8 @@ end
 
 --- The Contractor farmer who would take a farmland once it has no owner, by The Contractor's own holder rules.
 ---@param farmlandId number farmland id
----@return table|nil buyer { id = number, name = string }, a copy; nil when no farmer would or unavailable
+---@return table|nil buyer { id = number, name = string|nil }, a copy (name nil when not a string);
+---   nil when no farmer would or unavailable
 function RmContractorBridge.predictSellBuyer(farmlandId)
     Log:trace(">>> RmContractorBridge.predictSellBuyer(%s)", tostring(farmlandId))
     if RmContractorBridge.available and not RmContractorBridge.buyerReadsAvailable then
@@ -496,11 +472,16 @@ function RmContractorBridge.predictSellBuyer(farmlandId)
 
     -- Contractor internal (may change): getFarmers, getLand, getFreeYards, chooseHolder, chooseYardHolder and
     -- Yards:getYards; if any disappears, FM names no buyer. Field land takes the field rule unless it is a
-    -- declared yard; a yard takes the yard rule. The farmer is copied inside the guard, so an answer whose
-    -- fields cannot be read turns the adapter off like any raising read.
+    -- declared yard. The copy sits inside the guard, so unreadable fields turn the adapter off; a name that
+    -- is not a string is dropped.
     local okRule, answer = callContractor("Farmers holder rules", context, function()
         local function copy(rule, farmer)
-            return { rule = rule, buyer = farmer ~= nil and { id = farmer.id, name = tostring(farmer.name) } or nil }
+            if farmer == nil then
+                return { rule = rule, buyer = nil }
+            end
+            local name = farmer.name
+            return { rule = rule, nameType = type(name),
+                buyer = { id = farmer.id, name = type(name) == "string" and name or nil } }
         end
         local farmers = contractor.Farmers
         local people = farmers:getFarmers()
@@ -536,8 +517,13 @@ function RmContractorBridge.predictSellBuyer(farmlandId)
     end
 
     local buyer = answer.buyer
+    if buyer.name == nil then
+        Log:warning("Contractor adapter: farmer #%s predicted for farmland %s has a %s name, not a string - "
+            .. "the sell header shows no name and a refusal names the generic buyer", tostring(buyer.id),
+            tostring(farmlandId), tostring(answer.nameType))
+    end
     Log:debug("CONTRACTOR: farmland %s sells to farmer #%s %s (%s)",
-        tostring(farmlandId), tostring(buyer.id), buyer.name, answer.rule)
+        tostring(farmlandId), tostring(buyer.id), tostring(buyer.name), answer.rule)
     Log:trace("<<< RmContractorBridge.predictSellBuyer = #%s", tostring(buyer.id))
     return buyer
 end
