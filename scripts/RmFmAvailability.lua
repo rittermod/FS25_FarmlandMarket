@@ -90,6 +90,10 @@ RmFmAvailability.PRESET_ORDER = { "off", "easy", "normal", "hard", "harder", "re
 --- Selling season months (Nov-Mar): higher listing chance during these months.
 RmFmAvailability.SELLING_SEASON = { [1]=true, [2]=true, [3]=true, [11]=true, [12]=true }
 
+--- Savegame marker: the listing day stamps are monotonic days. A save without it is converted once at load.
+RmFmAvailability.DAY_STAMPS_KEY = "rmFarmlandMarket.availability#dayStamps"
+RmFmAvailability.DAY_STAMPS_MONOTONIC = "monotonic"
+
 -- ============================================================================
 -- STATE
 -- ============================================================================
@@ -195,10 +199,10 @@ function RmFmAvailability.isForSale(farmlandId)
     return entry.isForSale
 end
 
---- Get current day from environment
----@return number currentDay
-local function getCurrentDay()
-    return g_currentMission.environment.currentDay
+--- Today's day number for listing stamps; counts up one per day and never jumps when days per period change.
+---@return number day the environment's monotonic day
+function RmFmAvailability.getCurrentDay()
+    return g_currentMission.environment.currentMonotonicDay
 end
 
 --- Get the active preset table, or nil if availability is "off".
@@ -247,7 +251,7 @@ function RmFmAvailability.initialize()
         return
     end
 
-    local currentDay = getCurrentDay()
+    local currentDay = RmFmAvailability.getCurrentDay()
     local dpp = getDaysPerPeriod()
     local eligibleFarmlands = {}
     local availableCount = 0
@@ -324,7 +328,7 @@ function RmFmAvailability.evaluateDaily()
         RmFmAvailability.initialize()
     end
 
-    local currentDay = getCurrentDay()
+    local currentDay = RmFmAvailability.getCurrentDay()
     local dpp = getDaysPerPeriod()
     local expiredCount = 0
     local relistedCount = 0
@@ -463,6 +467,21 @@ function RmFmAvailability.loadFromXMLFile(xmlFile)
     local key = "rmFarmlandMarket.availability"
     local i = 0
     local skipped = 0
+
+    -- Without the marker the stamps count the rescaled calendar day; shift them onto the monotonic day.
+    local dayStamps = xmlFile:getValue(RmFmAvailability.DAY_STAMPS_KEY)
+    local isLegacy = dayStamps ~= RmFmAvailability.DAY_STAMPS_MONOTONIC
+    local stampShift = 0
+    if isLegacy then
+        local env = g_currentMission.environment
+        stampShift = env.currentMonotonicDay - env.currentDay
+        Log:debug("AVAIL: Legacy day stamps (marker=%s): currentDay=%d monotonicDay=%d shift=%d",
+            tostring(dayStamps), env.currentDay, env.currentMonotonicDay, stampShift)
+    else
+        Log:trace("  AVAIL: Day stamps already monotonic, no conversion")
+    end
+    local converted = 0
+
     while true do
         local entryKey = string.format("%s.farmland(%d)", key, i)
         if not xmlFile:hasProperty(entryKey) then
@@ -494,6 +513,13 @@ function RmFmAvailability.loadFromXMLFile(xmlFile)
                 Log:debug("AVAIL: Dropping stale persisted row for farmland %d (no longer eligible)",
                     farmlandId)
             else
+                if isLegacy and isForSale and stampShift ~= 0 then
+                    expiryDay = expiryDay + stampShift
+                    listingDay = listingDay + stampShift
+                    converted = converted + 1
+                    Log:debug("AVAIL: Converted farmland %d stamps by %d (expiryDay=%d listingDay=%d)",
+                        farmlandId, stampShift, expiryDay, listingDay)
+                end
                 RmFmAvailability.availability[farmlandId] = {
                     isForSale = isForSale,
                     expiryDay = expiryDay,
@@ -516,6 +542,9 @@ function RmFmAvailability.loadFromXMLFile(xmlFile)
 
     Log:info("Availability state loaded: %d farmlands (%d for sale, %d stale skipped)",
         i - skipped, forSaleCount, skipped)
+    if converted > 0 then
+        Log:info("Converted %d listings to monotonic day stamps (shift %d)", converted, stampShift)
+    end
     Log:trace("<<< loadFromXMLFile()")
 end
 
@@ -531,6 +560,7 @@ function RmFmAvailability.saveToXMLFile(xmlFile)
     end
 
     local key = "rmFarmlandMarket.availability"
+    xmlFile:setValue(RmFmAvailability.DAY_STAMPS_KEY, RmFmAvailability.DAY_STAMPS_MONOTONIC)
     local i = 0
     for farmlandId, entry in pairs(RmFmAvailability.availability) do
         local entryKey = string.format("%s.farmland(%d)", key, i)
@@ -543,7 +573,7 @@ function RmFmAvailability.saveToXMLFile(xmlFile)
         i = i + 1
     end
 
-    Log:debug("AVAIL: Saved %d availability entries", i)
+    Log:debug("AVAIL: Saved %d availability entries (day stamps %s)", i, RmFmAvailability.DAY_STAMPS_MONOTONIC)
     Log:debug("Availability state saved")
     Log:trace("<<< saveToXMLFile()")
 end

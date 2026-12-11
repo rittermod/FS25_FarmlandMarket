@@ -991,7 +991,7 @@ function RmFarmlandMarket:consoleFmAvail()
             local statusStr = ""
             if entry.isForSale then
                 forSaleCount = forSaleCount + 1
-                local daysLeft = entry.expiryDay - g_currentMission.environment.currentDay
+                local daysLeft = entry.expiryDay - RmFmAvailability.getCurrentDay()
                 statusStr = string.format("%d days left", daysLeft)
             else
                 statusStr = "Not listed"
@@ -1201,6 +1201,7 @@ function RmFarmlandMarket.registerXmlSchema()
     schema:register(XMLValueType.BOOL, entryPath .. "#isForSale", "For sale flag")
     schema:register(XMLValueType.INT, entryPath .. "#expiryDay", "Expiry day")
     schema:register(XMLValueType.INT, entryPath .. "#listingDay", "Listing day")
+    schema:register(XMLValueType.STRING, RmFmAvailability.DAY_STAMPS_KEY, "Day stamp format (monotonic)")
 
     -- Negotiations: temperament salt, seller profiles + cooldowns
     schema:register(XMLValueType.INT, "rmFarmlandMarket.negotiations#temperamentSalt",

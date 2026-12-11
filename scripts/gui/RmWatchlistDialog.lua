@@ -54,7 +54,7 @@ end
 
 --- Localized time left: whole months from one period left, else whole days floored at 1; never nil.
 ---@param expiryDay number the listing's expiry day
----@param currentDay number the environment's current day
+---@param currentDay number today's listing day (RmFmAvailability.getCurrentDay)
 ---@param daysPerPeriod number|nil injected for test determinism; falls back to the game environment
 ---@return string text localized "expires in N month(s)" or "expires in N day(s)"
 function RmWatchlistDialog.formatExpiryRemaining(expiryDay, currentDay, daysPerPeriod)
@@ -384,7 +384,7 @@ function RmWatchlistDialog:populateCellForItemInSection(list, section, index, ce
 
     -- Secondary text: area, plus time left when listed and the farmer will sell to this farm.
     if entry.isForSale and entry.expiryDay ~= nil and not entry.willNotSell then
-        local currentDay = g_currentMission.environment.currentDay
+        local currentDay = RmFmAvailability.getCurrentDay()
         subtextElement:setText(string.format("%.1f ha . %s",
             entry.areaInHa, RmWatchlistDialog.formatExpiryRemaining(entry.expiryDay, currentDay)))
     else
