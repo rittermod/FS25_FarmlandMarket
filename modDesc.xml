@@ -8,22 +8,25 @@
     </title>
     <description>
         <en><![CDATA[
-Makes farmland acquisition more realistic and strategic. Field prices reflect their actual crop value, and not all fields are always available for purchase.
+Farmland Market makes buying land a strategic choice: field prices include the crop on them, only some fields are for sale at a time, and you negotiate the price instead of paying it on the spot.
+
+In the base game, every unowned field is always for sale at a price that ignores its crop. Farmland Market adds the crop's harvest value to the price, lists only some fields at a time, and turns buying and selling into rounds of offers and counter-offers. The farmland map shows which fields are for sale.
 
 Features:
-- Negotiation system - buy and sell farmland through offers and counter-offers, with independent toggles for purchases, sales, and unlisted offers
-- Crop-value adjusted pricing - field price includes estimated harvest value
-- Limited field availability - fields rotate daily with seasonal variation
-- Five difficulty presets - Easy, Normal, Hard, Harder, Realistic (or off)
-- Adjustable base price per hectare
-- Watchlist - track farmlands you are interested in and get notified when one goes up for sale or its cooldown ends
-- Map color coding - for-sale and unavailable fields are visually distinct, with a color-blind palette
-- All settings accessible from the in-game settings menu
+- Crop value in the price: a field with a crop on it costs more, based on the crop, its growth stage, and its best price of the year
+- Availability presets Easy, Normal, Hard, Harder, and Realistic: harder presets list fewer fields and their owners bargain harder; Off keeps every field for sale
+- Negotiated purchases: click Make offer on a listed field and bargain with its owner over several rounds; offer too little and the owner ends the talks
+- Multiplayer support: the server runs the market, one player at a time negotiates a field, each farm keeps its own watchlist, and the host or an admin changes the settings
+
+Credits:
+- Translations: German by Phips98, Italian by FirenzeIT, Ukrainian by daniilua
 
 Notes:
-- Multiplayer compatible
+- Realistic is meant to be extreme: most fields stay off the market for a long time
+- Unlisted offers need Field Availability on
+- Works with Precision Farming: its field info shows Farmland Market's prices
 
-Documentation: https://github.com/rittermod/FS25_FarmlandMarket
+Source: https://github.com/rittermod/FS25_FarmlandMarket
 
 Changelog:
 1.1.0.0-dev.2:

@@ -1,62 +1,39 @@
+[![Download Latest Release](https://img.shields.io/badge/Download-Latest_Release-orange?style=for-the-badge&logo=github)](https://github.com/rittermod/FS25_FarmlandMarket/releases/latest/download/FS25_FarmlandMarket.zip)
+
 # Farmland Market
 
-Makes farmland acquisition more realistic and strategic. Field prices reflect their actual crop value, and not all fields are always available for purchase.
+Farmland Market makes buying land a strategic choice: field prices include the crop on them, only some fields are for sale at a time, and you negotiate the price instead of paying it on the spot.
 
-In vanilla FS25, all unowned farmlands are always available at a static price - even fields with harvest-ready crops that can be immediately sold for profit. Farmland Market adds dynamic pricing based on crop value, limits which fields are for sale at any given time, introduces multi-round negotiation for buying and selling, and color-codes the map so you can see availability at a glance.
+In the base game, every unowned field is always for sale at a price that ignores its crop. Farmland Market adds the crop's harvest value to the price, lists only some fields at a time, and turns buying and selling into rounds of offers and counter-offers. The farmland map shows which fields are for sale.
 
 ## Features
 
-- **Negotiation system** - buy and sell farmland through multi-round offers and counter-offers instead of instant transactions, with independent toggles for purchases, sales, and unlisted offers
-- **Crop-value adjusted pricing** - field price includes estimated harvest value based on current growth state, crop type, and market prices
-- **Limited field availability** - only a subset of fields are for sale at any time, rotating daily with seasonal variation (more listings Nov-Mar)
-- **Five difficulty presets** - Easy, Normal, Hard, Harder, and Realistic - or turn availability off entirely
-- **Adjustable base price per hectare** - set a custom base farmland price per hectare from the settings
-- **Watchlist** - track farmlands you are interested in and get notified when a watched farmland goes up for sale or its negotiation cooldown ends; persists across save/load and isolates per-farm in multiplayer
-- **Map color coding** - for-sale and not-for-sale fields are color-coded on the farmland map with a matching legend, with a color-blind palette that activates when the game's color-blind mode is enabled
-- **Game Settings integration** - all settings accessible from the in-game settings menu
+- Crop value in the price: a field with a crop on it costs more, based on the crop, its growth stage, and its best price of the year
+- Limited availability: only some fields are for sale at a time, and listings come and go day by day, with seasonal swings
+- Availability presets Easy, Normal, Hard, Harder, and Realistic: harder presets list fewer fields and their owners bargain harder; Off keeps every field for sale
+- Negotiated purchases: click Make offer on a listed field and bargain with its owner over several rounds; offer too little and the owner ends the talks
+- Unlisted offers: make an offer on a field that is not for sale, and its owner may refuse or ask a premium
+- Negotiated sales: set an asking price for your field and bargain with a buyer; ask too much and the buyer walks away
+- After a failed negotiation, a field's owner waits a while before talking to your farm again
+- Negotiated purchases, negotiated sales, and unlisted offers each switch on or off in the game settings
+- Base price per hectare: set your own or keep the map default; crop value comes on top
+- Watchlist: follow fields and get a notification when one comes up for sale or its negotiation cooldown ends
+- Map colors: for-sale and not-for-sale fields get their own colors and legend, with a color-blind palette when the game's color-blind mode is on
+- Works with Precision Farming: its field info shows Farmland Market's prices
+- Multiplayer support: the server runs the market, one player at a time negotiates a field, each farm keeps its own watchlist, and the host or an admin changes the settings
 
-## Installation
+## Credits
 
-### From GitHub Releases
-1. Download the latest release ZIP
-2. Place the ZIP in your mods folder:
-   - **Windows**: `Documents/My Games/FarmingSimulator2025/mods/`
-   - **macOS**: `~/Library/Application Support/FarmingSimulator2025/mods/`
-3. Enable the mod in-game
+- Translations: German by Phips98, Italian by FirenzeIT, Ukrainian by daniilua
 
-### Manual Installation
-1. Clone this repository
-2. Copy the folder to your mods folder
-3. Enable the mod in-game
+## Notes
 
-## Usage
-
-- Farmland prices automatically adjust to include crop value - fields with harvest-ready crops cost more than empty fields
-- Open **Game Settings** to configure the availability preset, base price per hectare, and negotiation settings (purchases, sales, and unlisted offers can be toggled independently)
-- To buy a field, select it on the map and click **"Make offer"** to start negotiating
-- To sell a field you own, select it and click **"Negotiate sale"** to receive offers
-- Check the **farmland map** to see which fields are currently for sale (green) or not for sale (red)
-- Open the **Watchlist** from the Farmlands subcategory on the map; toggle entries with **"Add to watchlist"** / **"Remove from watchlist"** in the farmland action menu
-
-
-## Compatibility
-
-- **Game Version**: Farming Simulator 25
-- **Multiplayer**: Supported
-- **Platform**: PC (Windows/macOS)
-- **Maps**: Any map
+- Realistic is meant to be extreme: most fields stay off the market for a long time
+- Unlisted offers need Field Availability on
 
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for full changelog.
-
-## License
-
-This mod is provided as-is for personal use.
-
-## Credits
-
-- **Author**: [Ritter](https://github.com/rittermod)
 
 ## Support
 
