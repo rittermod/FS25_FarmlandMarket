@@ -14,17 +14,12 @@ In the base game, every unowned field is always for sale at a price that ignores
 
 Features:
 - Crop value in the price: a field with a crop on it costs more, based on the crop, its growth stage, and its best price of the year
-- Availability presets Easy, Normal, Hard, Harder, and Realistic: harder presets list fewer fields and their owners bargain harder; Off keeps every field for sale
+- Limited availability: only some fields are for sale at a time, and listings come and go day by day, with seasonal swings
 - Negotiated purchases: click Make offer on a listed field and bargain with its owner over several rounds; offer too little and the owner ends the talks
-- Multiplayer support: the server runs the market, one player at a time negotiates a field, each farm keeps its own watchlist, and the host or an admin changes the settings
-
-Credits:
-- Translations: German by Phips98, Italian by FirenzeIT, Ukrainian by daniilua
-
-Notes:
-- Realistic is meant to be extreme: most fields stay off the market for a long time
-- Unlisted offers need Field Availability on
+- Unlisted offers: make an offer on a field that is not for sale, and its owner may refuse or ask a premium
+- Negotiated sales: set an asking price for your field and bargain with a buyer; ask too much and the buyer walks away
 - Works with Precision Farming: its field info shows Farmland Market's prices
+- Multiplayer support: the server runs the market, one player at a time negotiates a field, each farm keeps its own watchlist, and the host or an admin changes the settings
 
 Source: https://github.com/rittermod/FS25_FarmlandMarket
 
