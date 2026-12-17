@@ -59,12 +59,3 @@ source(modDirectory .. "scripts/RmWatchlistStore.lua")        -- Watchlist serve
 source(modDirectory .. "scripts/RmWatchlistUI.lua")           -- Watchlist map-frame button + dialog hook
 source(modDirectory .. "scripts/RmFmSettings.lua")            -- After events and availability
 source(modDirectory .. "scripts/RmFarmlandMarket.lua")        -- Main module (orchestrator)
-
--- =============================================================================
--- TESTING (conditional - delete tests/ folder for production)
--- =============================================================================
-
-local testRunnerPath = modDirectory .. "scripts/tests/RmTestRunner.lua"
-if fileExists(testRunnerPath) then
-    source(testRunnerPath)
-end
